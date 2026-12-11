@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>هروب الفوضى والرعب 3D - 100 مرحلة</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #050811; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; }
+
+  #game-stage { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; overflow: hidden; padding: 12px 20px; }
+  @media screen and (orientation: portrait) {
+    #game-stage {
+      width: 100vh; height: 100vw;
+      transform: rotate(90deg) translateY(-100%);
+      transform-origin: top left;
+      left: 0; top: 0;
+      padding: 16px 24px;
+    }
+  }
+
+  canvas#glcanvas { display: block; width: 100%; height: 100%; }
+
+  #hud { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; display: none; }
+  .hud-pill {
+    background: rgba(8, 13, 26, 0.86); border: 2px solid #38bdf8;
+    border-radius: 10px; padding: 5px 13px; font-weight: bold; font-size: 13px;
+    display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.7);
+  }
+  .hud-pill.horror-mode { border-color: #ef4444; background: rgba(35, 6, 12, 0.9); color: #fca5a5; }
+  .hp-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #f59e0b); width: 100%; transition: width 0.15s; }
+
+  #banner {
+    position: absolute; top: 15%; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.94); border: 2px solid #facc15; color: #fef08a;
+    padding: 8px 22px; border-radius: 20px; font-weight: bold; font-size: 14px;
+    opacity: 0; transition: opacity 0.25s; white-space: nowrap;
+  }
+  #banner.horror { border-color: #ef4444; background: rgba(55, 4, 12, 0.96); color: #fecaca; box-shadow: 0 0 28px rgba(239, 68, 68, 0.55); }
+
+  .hud-top-right { position: absolute; top: 10px; right: 12px; max-width: 56%; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  .hud-top-right .hud-pill { padding: 4px 10px; font-size: 12px; gap: 6px; }
+  .hp-wrap { width: 96px; height: 9px; background: #1e293b; border-radius: 5px; overflow: hidden; }
+  .hud-top-left { position: absolute; top: 10px; left: 12px; display: flex; gap: 6px; pointer-events: auto; }
+  .mini-btn {
+    background: rgba(8, 13, 26, 0.88); border: 2px solid #f472b6; color: #fff;
+    border-radius: 10px; padding: 5px 9px; font-weight: bold; font-size: 11px; cursor: pointer;
+  }
+
+  #joy-zone {
+    position: absolute; bottom: 26px; left: 26px;
+    width: 124px; height: 124px; border-radius: 50%;
+    background: rgba(15, 23, 42, 0.72); border: 2.5px solid rgba(56, 189, 248, 0.78);
+    pointer-events: auto; touch-action: none;
+    box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.22);
+  }
+  #joy-knob {
+    position: absolute; width: 50px; height: 50px; border-radius: 50%;
+    left: 37px; top: 37px;
+    background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
+    border: 2px solid #e0f2fe; box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+    pointer-events: none;
+  }
+
+  .right-jump-wrap {
+    position: absolute; top: 32%; right: 56px;
+    z-index: 60; pointer-events: auto;
+  }
+  .jump-main {
+    width: 88px; height: 88px; border-radius: 50%;
+    background: linear-gradient(135deg, #22c55e, #15803d);
+    border: 3px solid #bbf7d0; color: #fff; font-weight: 900; font-size: 13px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; touch-action: none; box-shadow: 0 0 18px rgba(34,197,94,0.5);
+  }
+  .jump-main:active { transform: scale(0.93); }
+
+  #start-menu {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at top, rgba(29, 78, 216, 0.85), rgba(4, 7, 15, 0.97));
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 40; padding: 16px;
+  }
+  .start-box {
+    width: 94%; max-width: 540px;
+    background: rgba(15, 23, 42, 0.95); border: 2.5px solid #38bdf8;
+    border-radius: 22px; padding: 24px 28px; text-align: center;
+    box-shadow: 0 24px 65px rgba(0,0,0,0.9);
+  }
+  .main-title {
+    font-size: 26px; font-weight: 900;
+    background: linear-gradient(90deg, #38bdf8, #f472b6, #ef4444);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+  .menu-stack { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+  .menu-choice {
+    padding: 13px 20px; border-radius: 14px; font-size: 17px; font-weight: 800;
+    cursor: pointer; border: 2px solid transparent; transition: transform 0.15s;
+  }
+  .menu-choice:active { transform: scale(0.97); }
+  .choice-guide { background: #1e293b; border-color: #38bdf8; color: #7dd3fc; }
+  .choice-char  { background: #271e3d; border-color: #f472b6; color: #f9a8d4; }
+  .choice-start { background: linear-gradient(135deg, #22c55e, #16a34a); border-color: #86efac; color: #fff; font-size: 19px; }
+
+  #guide-modal {
+    position: absolute; inset: 0; background: rgba(3, 6, 14, 0.9);
+    display: none; align-items: center; justify-content: center; z-index: 55; padding: 16px;
+  }
+  .guide-card {
+    background: #0f172a; border: 2.5px solid #38bdf8; border-radius: 18px;
+    padding: 20px 24px; max-width: 560px; width: 95%; text-align: right;
+  }
+  .guide-card li { margin-bottom: 8px; color: #e2e8f0; font-size: 14px; line-height: 1.5; list-style: none; }
+
+  #char-room-ui {
+    position: absolute; inset: 0; pointer-events: none; z-index: 45; display: none;
+  }
+  .room-top {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.9); border: 2px solid #facc15;
+    border-radius: 14px; padding: 8px 22px; font-weight: 900; font-size: 17px; color: #fef08a;
+  }
+  .room-bottom {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    pointer-events: auto; width: 95%; max-width: 720px;
+  }
+  .room-picks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+  .room-pick-btn {
+    background: rgba(15, 23, 42, 0.92); border: 2px solid #475569;
+    border-radius: 12px; padding: 8px 6px; color: #fff; font-weight: bold; font-size: 13px;
+    cursor: pointer; text-align: center;
+  }
+  .room-pick-btn.selected { border-color: #facc15; background: #1e3a5f; color: #fef08a; }
+  .room-actions { display: flex; gap: 12px; }
+
+  /* Full-Screen Terrifying Spider Jumpscare Overlay */
+  #jumpscare-screen {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at center, rgba(160,0,18,0.45) 0%, #050001 75%);
+    display: none; align-items: center; justify-content: center;
+    z-index: 80; overflow: hidden;
+    animation: bloodFlash 0.14s infinite;
+  }
+  #jumpscare-screen::before {
+    content: "";
+    position: absolute; inset: -20px;
+    box-shadow: inset 0 0 140px 45px rgba(255, 0, 35, 0.92);
+    pointer-events: none;
+  }
+  @keyframes bloodFlash {
+    0%   { background-color: #180004; }
+    50%  { background-color: #4a000b; }
+    100% { background-color: #090002; }
+  }
+  .spider-scare-wrap {
+    position: relative; width: 440px; height: 420px;
+    display: flex; align-items: center; justify-content: center;
+    animation: shakeScare 0.045s infinite;
+  }
+  .spider-scare-leg {
+    position: absolute; width: 190px; height: 22px;
+    background: linear-gradient(90deg, #ef4444, #140206);
+    border: 2px solid #ff6b6b; border-radius: 999px;
+    top: 150px; box-shadow: 0 0 18px rgba(239,68,68,0.8);
+  }
+  .spider-scare-leg.l1 { left: 4px; transform: rotate(-58deg); transform-origin: right center; }
+  .spider-scare-leg.l2 { left: 12px; top: 185px; width: 200px; transform: rotate(-35deg); transform-origin: right center; }
+  .spider-scare-leg.l3 { left: 18px; top: 220px; transform: rotate(-14deg); transform-origin: right center; }
+  .spider-scare-leg.r1 { right: 4px; transform: rotate(58deg); transform-origin: left center; }
+  .spider-scare-leg.r2 { right: 12px; top: 185px; width: 200px; transform: rotate(35deg); transform-origin: left center; }
+  .spider-scare-leg.r3 { right: 18px; top: 220px; transform: rotate(14deg); transform-origin: left center; }
+  .spider-scare-head {
+    position: relative; z-index: 3;
+    width: 230px; height: 255px;
+    background: radial-gradient(circle at 50% 35%, #2b060d, #090002 80%);
+    border: 4px solid #ef4444; border-radius: 48% 48% 42% 42%;
+    box-shadow: 0 0 130px #ff0022, inset 0 0 45px #7f0011;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .scare-eye {
+    width: 38px; height: 38px; background: #ff002b; border-radius: 50%;
+    box-shadow: 0 0 16px #ff002b; position: absolute;
+  }
+  .scare-eye.e1 { top: 46px; left: 38px; }
+  .scare-eye.e2 { top: 46px; right: 38px; }
+  .scare-eye.e3 { top: 88px; left: 54px; width: 26px; height: 26px; }
+  .scare-eye.e4 { top: 88px; right: 54px; width: 26px; height: 26px; }
+  .scare-pupil { width: 10px; height: 10px; background: #fff; border-radius: 50%; margin: auto; margin-top: 14px; }
+  .scare-fangs {
+    position: absolute; bottom: 16px; display: flex; gap: 14px;
+  }
+  .scare-fang {
+    width: 0; height: 0;
+    border-left: 16px solid transparent; border-right: 16px solid transparent;
+    border-top: 62px solid #f8fafc;
+    filter: drop-shadow(0 0 8px #ef4444);
+  }
+  @keyframes shakeScare {
+    0% { transform: translate(-8px, -6px) rotate(-3deg) scale(1.06); }
+    50% { transform: translate(8px, 6px) rotate(3deg) scale(1.12); }
+    100% { transform: translate(-6px, 5px) rotate(-2deg) scale(1.08); }
+  }
+
+  #math-room-modal {
+    position: absolute; inset: 0; background: rgba(4, 9, 20, 0.92);
+    display: none; align-items: center; justify-content: center;
+    z-index: 75; padding: 16px;
+  }
+  .math-card {
+    background: #0f172a; border: 2.5px solid #38bdf8; border-radius: 20px;
+    padding: 22px 26px; max-width: 480px; width: 95%; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+  }
+  .math-timer {
+    display: inline-block; background: rgba(239,68,68,0.18); border: 1.5px solid #f87171;
+    color: #fca5a5; padding: 4px 14px; border-radius: 999px; font-weight: 900; font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .math-q { font-size: 26px; font-weight: 900; color: #fef08a; margin: 10px 0 18px; direction: ltr; }
+  .math-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .math-btn {
+    background: #1e293b; border: 2px solid #38bdf8; color: #fff;
+    border-radius: 14px; padding: 14px 8px; font-size: 20px; font-weight: 900;
+    cursor: pointer; transition: transform 0.12s, background 0.15s;
+  }
+  .math-btn:hover { background: #0284c7; transform: translateY(-2px); }
+
+  #victory-screen {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle, rgba(20, 83, 45, 0.95), rgba(5, 10, 20, 0.99));
+    display: none; align-items: center; justify-content: center;
+    z-index: 70; text-align: center; padding: 20px;
+  }
+  .victory-box {
+    background: rgba(15, 23, 42, 0.96); border: 3px solid #facc15;
+    border-radius: 22px; padding: 26px 34px; max-width: 540px; width: 92%;
+  }
+  .victory-title { font-size: 25px; font-weight: 900; color: #4ade80; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<div id="game-stage">
+  <canvas id="glcanvas"></canvas>
+
+  <div id="hud">
+    <div class="hud-top-right">
+      <div id="stage-pill" class="hud-pill">🏁 <span id="stage-txt">مرحلة 1 / 100</span> &nbsp;|&nbsp; ⏱️ <span id="timer-txt">00:00</span></div>
+      <div class="hud-pill">❤️ <div class="hp-wrap"><div id="hp-fill" class="hp-fill"></div></div></div>
+    </div>
+
+    <div class="hud-top-left">
+      <div class="mini-btn" onclick="enterCharRoom()">👤 الشخصيات</div>
+      <div class="mini-btn" onclick="respawnCheckpoint()">🔄 حفظ</div>
+    </div>
+
+    <div id="banner">مرحلة جديدة!</div>
+
+    <div id="joy-zone"><div id="joy-knob"></div></div>
+
+    <div class="right-jump-wrap">
+      <div id="jump-btn" class="jump-main">🦘<br>قفز</div>
+    </div>
+  </div>
+
+  <div id="start-menu">
+    <div class="start-box">
+      <div class="main-title">🚨 هروب الفوضى والرعب 3D</div>
+      <div style="color:#94a3b8; font-size:13px;">100 مرحلة: 80 مرحلة باركور متنوع من روبلوكس وغرف حسابية + آخر 20 مرحلة رعب (غرف مطاردة مش باركور)</div>
+      <div class="menu-stack">
+        <div class="menu-choice choice-guide" onclick="openGuide()">📖 شرح اللعبه</div>
+        <div class="menu-choice choice-char" onclick="enterCharRoom()">🎭 اختار شخصيتك</div>
+        <div class="menu-choice choice-start" onclick="start100Stages()">🚀 ابدا اللعبه</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="guide-modal">
+    <div class="guide-card">
+      <div style="font-size:20px; font-weight:900; color:#38bdf8; margin-bottom:12px;">📖 شرح اللعبه</div>
+      <ul>
+        <li>• <b>100 مرحلة متصلة:</b> باركورات متنوعة من روبلوكس + غرف حسابية (3 اختيارات و10 ثواني) + <b>آخر 20 مرحلة رعب (81–100)</b> غرف هروب ومطاردة مش باركور!</li>
+        <li>• <b>الجويستيك + السحب (Swipe) معاً:</b> حرك الجويستيك للجرى، واسحب بصابعك التاني في أي مكان على الشاشة يمين أو شمال للف في نفس اللحظة من غير ما تسيب الجويستيك!</li>
+        <li>• <b>نطة واحدة منضبطة:</b> القفز نطة واحدة صغيرة لما تكون على الأرض (`Space` أو زر القفز).</li>
+        <li>• <b>تحذير الرعب (المراحل 81–100):</b> عنكبوت عملاق هيطاردك وياكلك لو خسرت، وأي غلطة هتطلعلك وجه مرعب يملأ الشاشة!</li>
+      </ul>
+      <div style="text-align:center; margin-top:14px;">
+        <button class="menu-choice choice-guide" style="padding:8px 26px; font-size:15px;" onclick="closeGuide()">فهمت، رجوع</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="char-room-ui">
+    <div class="room-top">🏛️ غرفة اختيار الشخصيات — <span id="room-char-title">ليام</span></div>
+    <div class="room-bottom">
+      <div class="room-picks" id="room-picks"></div>
+      <div class="room-actions">
+        <button class="menu-choice choice-guide" style="padding:8px 20px; font-size:14px;" onclick="exitCharRoomToMenu()">القائمة الرئيسية</button>
+        <button class="menu-choice choice-start" style="padding:8px 24px; font-size:15px;" onclick="exitCharRoomAndPlay()">ابدأ اللعبه بهذه الشخصية 🔥</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="jumpscare-screen">
+    <div class="spider-scare-wrap">
+      <div class="spider-scare-leg l1"></div>
+      <div class="spider-scare-leg l2"></div>
+      <div class="spider-scare-leg l3"></div>
+      <div class="spider-scare-leg r1"></div>
+      <div class="spider-scare-leg r2"></div>
+      <div class="spider-scare-leg r3"></div>
+      <div class="spider-scare-head">
+        <div class="scare-eye e1"><div class="scare-pupil"></div></div>
+        <div class="scare-eye e2"><div class="scare-pupil"></div></div>
+        <div class="scare-eye e3"></div>
+        <div class="scare-eye e4"></div>
+        <div class="scare-eye" style="width:20px;height:20px;top:116px;left:82px;"></div>
+        <div class="scare-eye" style="width:20px;height:20px;top:116px;right:82px;"></div>
+        <div style="position:absolute;bottom:56px;width:130px;height:48px;background:#1a0004;border:3px solid #ff1e38;border-radius:12px 12px 36px 36px;box-shadow:inset 0 0 22px #ff0019;"></div>
+        <div class="scare-fangs">
+          <div class="scare-fang"></div>
+          <div class="scare-fang" style="border-left-width:12px;border-right-width:12px;border-top-width:44px;"></div>
+          <div class="scare-fang" style="border-left-width:12px;border-right-width:12px;border-top-width:44px;"></div>
+          <div class="scare-fang"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="math-room-modal">
+    <div class="math-card">
+      <div id="math-room-badge" style="color:#7dd3fc; font-weight:800; font-size:13px; margin-bottom:6px;">🚪 غرفة حسابية</div>
+      <div class="math-timer">⏳ الوقت المتبقي: <span id="math-sec">10</span> ثانية</div>
+      <div id="math-question" class="math-q">12 + 8 = ?</div>
+      <div id="math-choices" class="math-choices"></div>
+    </div>
+  </div>
+
+  <div id="victory-screen">
+    <div class="victory-box">
+      <div style="font-size:44px; margin-bottom:6px;">🏆🎉</div>
+      <div class="victory-title">تهانينا تم الانتهاء من اللعبة</div>
+      <div id="victory-info" style="color:#e2e8f0; font-size:14px; margin-bottom:18px;">أنهيت الـ 100 مرحلة (الباركور والغرف الحسابية وآخر 20 مرحلة رعب) بنجاح!</div>
+      <button class="menu-choice choice-start" style="padding:10px 30px; font-size:16px;" onclick="restartAll()">العب مرة أخرى 🚀</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('glcanvas');
+const gl = canvas.getContext('webgl', { antialias: true }) || canvas.getContext('experimental-webgl');
+
+function isPortrait() { return window.innerHeight > window.innerWidth; }
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const w = Math.floor((isPortrait() ? window.innerHeight : window.innerWidth) * dpr);
+  const h = Math.floor((isPortrait() ? window.innerWidth : window.innerHeight) * dpr);
+  canvas.width = Math.max(1, w); canvas.height = Math.max(1, h);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const vsSrc = `
+  attribute vec3 aPos;
+  attribute vec3 aNorm;
+  attribute vec3 aCol;
+  uniform mat4 uProj;
+  uniform mat4 uView;
+  uniform mat4 uModel;
+  varying vec3 vCol;
+  varying vec3 vNorm;
+  varying vec3 vPos;
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vPos = wp.xyz;
+    vNorm = mat3(uModel) * aNorm;
+    vCol = aCol;
+    gl_Position = uProj * uView * wp;
+  }
+`;
+const fsSrc = `
+  precision mediump float;
+  varying vec3 vCol;
+  varying vec3 vNorm;
+  varying vec3 vPos;
+  uniform vec3 uCam;
+  uniform float uHorror;
+  void main() {
+    vec3 keyL = normalize(vec3(0.6, 0.9, 0.45));
+    vec3 fillL = normalize(vec3(-0.6, 0.35, -0.5));
+    vec3 n = normalize(vNorm);
+    float diff = max(dot(n, keyL), 0.0);
+    float fill = max(dot(n, fillL), 0.0) * 0.35;
+    vec3 viewDir = normalize(uCam - vPos);
+    float spec = pow(max(dot(n, normalize(keyL + viewDir)), 0.0), 36.0) * 0.3;
+    float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0) * 0.18;
+    vec3 baseLit = vCol * (0.45 + diff * 0.75 + fill) + vec3(spec) + vCol * fresnel;
+    vec3 fogCol = mix(vec3(0.05, 0.09, 0.2), vec3(0.14, 0.02, 0.04), uHorror);
+    float dist = length(uCam - vPos);
+    float fog = clamp((dist - 75.0) / 180.0, 0.0, 0.68);
+    gl_FragColor = vec4(mix(baseLit, fogCol, fog), 1.0);
+  }
+`;
+
+function mkShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, mkShader(gl.VERTEX_SHADER, vsSrc));
+gl.attachShader(prog, mkShader(gl.FRAGMENT_SHADER, fsSrc));
+gl.linkProgram(prog); gl.useProgram(prog);
+
+const locPos = gl.getAttribLocation(prog, 'aPos');
+const locNorm = gl.getAttribLocation(prog, 'aNorm');
+const locCol = gl.getAttribLocation(prog, 'aCol');
+const uProj = gl.getUniformLocation(prog, 'uProj');
+const uView = gl.getUniformLocation(prog, 'uView');
+const uModel = gl.getUniformLocation(prog, 'uModel');
+const uCam = gl.getUniformLocation(prog, 'uCam');
+const uHorror = gl.getUniformLocation(prog, 'uHorror');
+
+gl.enable(gl.DEPTH_TEST);
+
+const Mat4 = {
+  persp(fov, asp, n, f) {
+    const t = 1 / Math.tan(fov / 2), nf = 1 / (n - f);
+    return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)*nf,-1, 0,0,(2*f*n)*nf,0]);
+  },
+  lookAt(eye, ctr, up) {
+    let zx = eye[0]-ctr[0], zy = eye[1]-ctr[1], zz = eye[2]-ctr[2];
+    let l = 1/Math.hypot(zx,zy,zz); zx*=l; zy*=l; zz*=l;
+    let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+    l = 1/Math.hypot(xx,xy,xz); xx*=l; xy*=l; xz*=l;
+    let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1]);
+  },
+  trs(x,y,z, ry,rx,rz, sx,sy,sz) {
+    const cy = Math.cos(ry), sy_ = Math.sin(ry), cx = Math.cos(rx), sx_ = Math.sin(rx), cz = Math.cos(rz), sz_ = Math.sin(rz);
+    return new Float32Array([
+      (cy*cz+sy_*sx_*sz_)*sx, (cx*sz_)*sx, (-sy_*cz+cy*sx_*sz_)*sx, 0,
+      (-cy*sz_+sy_*sx_*cz)*sy, (cx*cz)*sy, (sy_*sz_+cy*sx_*cz)*sy, 0,
+      (sy_*cx)*sz, (-sx_)*sz, (cy*cx)*sz, 0,
+      x, y, z, 1
+    ]);
+  }
+};
+
+const cubeVerts = new Float32Array([
+  -0.5,-0.5,0.5, 0,0,1,  0.5,-0.5,0.5, 0,0,1,  0.5,0.5,0.5, 0,0,1,
+  -0.5,-0.5,0.5, 0,0,1,  0.5,0.5,0.5, 0,0,1, -0.5,0.5,0.5, 0,0,1,
+   0.5,-0.5,-0.5, 0,0,-1, -0.5,-0.5,-0.5, 0,0,-1, -0.5,0.5,-0.5, 0,0,-1,
+   0.5,-0.5,-0.5, 0,0,-1, -0.5,0.5,-0.5, 0,0,-1,  0.5,0.5,-0.5, 0,0,-1,
+  -0.5,0.5,0.5, 0,1,0,  0.5,0.5,0.5, 0,1,0,  0.5,0.5,-0.5, 0,1,0,
+  -0.5,0.5,0.5, 0,1,0,  0.5,0.5,-0.5, 0,1,0, -0.5,0.5,-0.5, 0,1,0,
+  -0.5,-0.5,-0.5, 0,-1,0,  0.5,-0.5,-0.5, 0,-1,0,  0.5,-0.5,0.5, 0,-1,0,
+  -0.5,-0.5,-0.5, 0,-1,0,  0.5,-0.5,0.5, 0,-1,0, -0.5,-0.5,0.5, 0,-1,0,
+   0.5,-0.5,0.5, 1,0,0,  0.5,-0.5,-0.5, 1,0,0,  0.5,0.5,-0.5, 1,0,0,
+   0.5,-0.5,0.5, 1,0,0,  0.5,0.5,-0.5, 1,0,0,  0.5,0.5,0.5, 1,0,0,
+  -0.5,-0.5,-0.5, -1,0,0, -0.5,-0.5,0.5, -1,0,0, -0.5,0.5,0.5, -1,0,0,
+  -0.5,-0.5,-0.5, -1,0,0, -0.5,0.5,0.5, -1,0,0, -0.5,0.5,-0.5, -1,0,0
+]);
+const vbo = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+gl.bufferData(gl.ARRAY_BUFFER, cubeVerts, gl.STATIC_DRAW);
+gl.enableVertexAttribArray(locPos); gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 24, 0);
+gl.enableVertexAttribArray(locNorm); gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 24, 12);
+
+function drawBox(x, y, z, sx, sy, sz, col, ry=0, rx=0, rz=0) {
+  gl.uniformMatrix4fv(uModel, false, Mat4.trs(x,y,z, ry,rx,rz, sx,sy,sz));
+  gl.vertexAttrib3f(locCol, col[0], col[1], col[2]);
+  gl.drawArrays(gl.TRIANGLES, 0, 36);
+}
+
+let actx = null;
+function playSfx(type) {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.connect(g); g.connect(actx.destination);
+    const t = actx.currentTime;
+    if (type === 'hop') { o.type='sine'; o.frequency.setValueAtTime(230,t); o.frequency.exponentialRampToValueAtTime(500,t+0.1); g.gain.setValueAtTime(0.2,t); g.gain.exponentialRampToValueAtTime(0.01,t+0.1); o.start(t); o.stop(t+0.1); }
+    else if (type === 'boom') { o.type='square'; o.frequency.setValueAtTime(135,t); o.frequency.exponentialRampToValueAtTime(24,t+0.35); g.gain.setValueAtTime(0.45,t); g.gain.exponentialRampToValueAtTime(0.01,t+0.35); o.start(t); o.stop(t+0.35); }
+    else if (type === 'scare') {
+      o.type='sawtooth'; o.frequency.setValueAtTime(1180,t); o.frequency.exponentialRampToValueAtTime(140,t+0.55);
+      g.gain.setValueAtTime(0.65,t); g.gain.exponentialRampToValueAtTime(0.01,t+0.55); o.start(t); o.stop(t+0.55);
+      const o2 = actx.createOscillator(), g2 = actx.createGain();
+      o2.connect(g2); g2.connect(actx.destination);
+      o2.type='square'; o2.frequency.setValueAtTime(420,t); o2.frequency.linearRampToValueAtTime(95,t+0.5);
+      g2.gain.setValueAtTime(0.35,t); g2.gain.exponentialRampToValueAtTime(0.01,t+0.5); o2.start(t); o2.stop(t+0.5);
+    }
+    else if (type === 'cp') { o.type='triangle'; o.frequency.setValueAtTime(520,t); o.frequency.setValueAtTime(780,t+0.09); g.gain.setValueAtTime(0.25,t); g.gain.exponentialRampToValueAtTime(0.01,t+0.22); o.start(t); o.stop(t+0.22); }
+    else if (type === 'win') { o.type='triangle'; o.frequency.setValueAtTime(523,t); o.frequency.setValueAtTime(659,t+0.12); o.frequency.setValueAtTime(784,t+0.24); o.frequency.setValueAtTime(1046,t+0.36); g.gain.setValueAtTime(0.3,t); g.gain.exponentialRampToValueAtTime(0.01,t+0.6); o.start(t); o.stop(t+0.6); }
+  } catch(e) {}
+}
+
+const CHARACTERS = [
+  { id: 'liam',  name: 'ليام',  gender: 'boy',  skin: [0.95, 0.78, 0.64], hair: [0.12, 0.14, 0.24], shirt: [0.14, 0.66, 0.96], trim: [0.98, 0.84, 0.18], pants: [0.14, 0.2, 0.36], shoe: [0.96, 0.96, 0.99] },
+  { id: 'maya',  name: 'مايا',  gender: 'girl', skin: [0.97, 0.82, 0.72], hair: [0.94, 0.30, 0.62], shirt: [0.95, 0.26, 0.56], trim: [0.99, 0.92, 0.45], pants: [0.22, 0.24, 0.45], shoe: [0.99, 0.85, 0.22] },
+  { id: 'karim', name: 'كريم', gender: 'boy',  skin: [0.76, 0.55, 0.40], hair: [0.26, 0.15, 0.09], shirt: [0.95, 0.55, 0.12], trim: [0.18, 0.18, 0.22], pants: [0.16, 0.16, 0.19], shoe: [0.95, 0.35, 0.15] },
+  { id: 'sara',  name: 'سارة', gender: 'girl', skin: [0.93, 0.76, 0.63], hair: [0.99, 0.82, 0.22], shirt: [0.16, 0.82, 0.52], trim: [0.98, 0.98, 0.98], pants: [0.15, 0.32, 0.55], shoe: [0.96, 0.96, 0.99] }
+];
+
+function drawDetailedChar(x, y, z, ry, anim, ch, isFalling, fallT=0) {
+  const tumbleX = isFalling ? Math.min(1.4, fallT * 2.5) : 0;
+  const flail = isFalling ? Math.sin(performance.now() * 0.028) * 1.2 : Math.sin(anim * 12) * 0.78;
+  const stride = isFalling ? 0.35 : Math.sin(anim * 12) * 0.78;
+  const bob = (!isFalling && Math.abs(stride) > 0.1) ? Math.abs(Math.cos(anim * 12)) * 0.07 : 0;
+
+  const sinR = Math.sin(ry), cosR = Math.cos(ry);
+  const wp = (lx, ly, lz) => {
+    const cy = Math.cos(tumbleX), sy = Math.sin(tumbleX);
+    const rly = (ly + bob) * cy - lz * sy;
+    const rlz = (ly + bob) * sy + lz * cy;
+    return [x + lx*cosR + rlz*sinR, y + rly, z - lx*sinR + rlz*cosR];
+  };
+
+  let p = wp(-0.21, 0.44, Math.sin(stride)*0.22);
+  drawBox(p[0],p[1],p[2], 0.27, 0.86, 0.29, ch.pants, ry, stride + tumbleX);
+  p = wp(0.21, 0.44, -Math.sin(stride)*0.22);
+  drawBox(p[0],p[1],p[2], 0.27, 0.86, 0.29, ch.pants, ry, -stride + tumbleX);
+
+  p = wp(-0.21, 0.06, Math.sin(stride)*0.28);
+  drawBox(p[0],p[1],p[2], 0.30, 0.15, 0.38, ch.shoe, ry, stride + tumbleX);
+  p = wp(0.21, 0.06, -Math.sin(stride)*0.28);
+  drawBox(p[0],p[1],p[2], 0.30, 0.15, 0.38, ch.shoe, ry, -stride + tumbleX);
+
+  p = wp(0, 1.28, 0);
+  drawBox(p[0],p[1],p[2], 0.78, 0.88, 0.44, ch.shirt, ry, tumbleX);
+  p = wp(0, 1.32, 0.23);
+  drawBox(p[0],p[1],p[2], 0.16, 0.78, 0.03, ch.trim, ry, tumbleX);
+
+  const armP = isFalling ? (-2.25 + flail * 0.35) : (-stride * 0.68);
+  p = wp(-0.54, isFalling ? 1.58 : 1.28, -stride*0.2);
+  drawBox(p[0],p[1],p[2], 0.24, 0.78, 0.24, ch.skin, ry, armP + tumbleX);
+  p = wp(0.54, isFalling ? 1.58 : 1.28, stride*0.2);
+  drawBox(p[0],p[1],p[2], 0.24, 0.78, 0.24, ch.skin, ry, -armP + tumbleX);
+
+  p = wp(0, 1.95, 0);
+  drawBox(p[0],p[1],p[2], 0.50, 0.50, 0.50, ch.skin, ry, tumbleX);
+
+  p = wp(-0.12, 1.99, 0.26);
+  drawBox(p[0],p[1],p[2], 0.09, 0.11, 0.04, [0.06, 0.07, 0.12], ry, tumbleX);
+  p = wp(0.12, 1.99, 0.26);
+  drawBox(p[0],p[1],p[2], 0.09, 0.11, 0.04, [0.06, 0.07, 0.12], ry, tumbleX);
+  p = wp(-0.12, 2.01, 0.275);
+  drawBox(p[0],p[1],p[2], 0.035, 0.035, 0.02, [1, 1, 1], ry, tumbleX);
+  p = wp(0.12, 2.01, 0.275);
+  drawBox(p[0],p[1],p[2], 0.035, 0.035, 0.02, [1, 1, 1], ry, tumbleX);
+
+  if (ch.gender === 'girl') {
+    p = wp(0, 2.23, -0.02);
+    drawBox(p[0],p[1],p[2], 0.56, 0.18, 0.58, ch.hair, ry, tumbleX);
+    p = wp(0, 1.88, -0.28);
+    drawBox(p[0],p[1],p[2], 0.52, 0.68, 0.14, ch.hair, ry, tumbleX);
+    p = wp(-0.27, 1.96, 0.02);
+    drawBox(p[0],p[1],p[2], 0.08, 0.42, 0.48, ch.hair, ry, tumbleX);
+    p = wp(0.27, 1.96, 0.02);
+    drawBox(p[0],p[1],p[2], 0.08, 0.42, 0.48, ch.hair, ry, tumbleX);
+  } else {
+    p = wp(0, 2.23, 0);
+    drawBox(p[0],p[1],p[2], 0.54, 0.18, 0.54, ch.hair, ry, tumbleX);
+    p = wp(0, 2.34, -0.02);
+    drawBox(p[0],p[1],p[2], 0.36, 0.10, 0.36, ch.hair, ry, tumbleX);
+  }
+}
+
+function drawSpider(x, y, z, ry, anim) {
+  drawBox(x, y + 0.95, z, 2.1, 1.2, 2.4, [0.12, 0.02, 0.05], ry);
+  drawBox(x, y + 1.1, z + Math.sin(ry)*1.2, 1.5, 0.95, 1.25, [0.26, 0.03, 0.07], ry);
+  const sx = Math.sin(ry), cz = Math.cos(ry);
+  drawBox(x + sx*1.75 - cz*0.35, y + 1.25, z + cz*1.75 + sx*0.35, 0.28, 0.28, 0.28, [1.0, 0.08, 0.12], ry);
+  drawBox(x + sx*1.75 + cz*0.35, y + 1.25, z + cz*1.75 - sx*0.35, 0.28, 0.28, 0.28, [1.0, 0.08, 0.12], ry);
+  drawBox(x + sx*1.9 - cz*0.22, y + 0.72, z + cz*1.9 + sx*0.22, 0.16, 0.55, 0.16, [0.96, 0.96, 0.98], ry);
+  drawBox(x + sx*1.9 + cz*0.22, y + 0.72, z + cz*1.9 - sx*0.22, 0.16, 0.55, 0.16, [0.96, 0.96, 0.98], ry);
+  for (let side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const legWave = Math.sin(anim * 18 + i * 1.3 + (side > 0 ? 0 : Math.PI)) * 0.35;
+      const ox = side * 1.45;
+      const oz = (i - 1.5) * 0.62;
+      const wx = x + ox*cz + oz*sx;
+      const wz = z - ox*sx + oz*cz;
+      drawBox(wx, y + 1.85, wz, 0.26, 2.35, 0.26, [0.18, 0.02, 0.05], ry, legWave, -side * 0.42);
+    }
+  }
+}
+
+const TOTAL_STAGES = 100;
+const HORROR_START_STAGE = 81;
+
+const state = {
+  mode: 'start_menu',
+  charIdx: 0,
+  hp: 100,
+  stage: 1,
+  elapsed: 0,
+  fallTimer: 0,
+  scareTimer: 0,
+  grounded: false,
+  checkpoint: { x: 0, y: 0, z: 0 },
+  player: { x: 0, y: 0, z: 0, vy: 0, ry: Math.PI, anim: 0 },
+  camYaw: Math.PI, camPitch: 0.24,
+  platforms: [],
+  lava: [],
+  spinTraps: [],
+  wrongTiles: [],
+  barrels: [],
+  explosions: [],
+  jumpPads: [],
+  killBricks: [],
+  horrorWarned: false,
+  mathRooms: [],
+  activeMathRoom: null,
+  mathTimer: 0,
+  checkpoints: [],
+  spider: { x: 0, y: 0, z: -1600, anim: 0 },
+  finishZ: -2000, finishX: 0, finishY: 25
+};
+
+function build100Stages() {
+  state.platforms = [];
+  state.lava = [];
+  state.spinTraps = [];
+  state.wrongTiles = [];
+  state.barrels = [];
+  state.checkpoints = [];
+  state.explosions = [];
+  state.jumpPads = [];
+  state.killBricks = [];
+  state.horrorWarned = false;
+  state.mathRooms = [];
+  state.activeMathRoom = null;
+  state.mathTimer = 0;
+
+  state.platforms.push({ x: 0, y: 0, z: -4, w: 11, h: 1, d: 10, col: [0.22, 0.36, 0.58], type: 'solid' });
+
+  let curX = 0;
+  let curZ = -9;
+
+  const mathRoomStages = new Set([3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55, 59, 63, 67, 71, 75, 79]);
+
+  const parkourPatterns = [
+    (s, curX, armX, armZ, yLvl, dir, diff, spdScale, ampScale) => {
+      for (let i = 0; i < 6; i++) {
+        const zOff = (i % 2 === 0 ? 1 : -1) * 1.9;
+        state.platforms.push({
+          x: curX + dir * (3.2 + i * 3.8),
+          y: yLvl + 0.45 + (i % 3) * 0.42,
+          z: armZ + zOff,
+          w: 3.1, h: 0.9, d: 3.1,
+          col: i % 2 === 0 ? [0.16, 0.78, 0.98] : [0.98, 0.76, 0.16], type: 'solid'
+        });
+      }
+      state.jumpPads.push({ x: curX + dir * 24.5, y: yLvl + 1.1, z: armZ, boost: 15.8 });
+      state.platforms.push({ x: curX + dir * 28.0, y: yLvl + 1.4, z: armZ, w: 4.8, h: 0.9, d: 5.5, col: [0.15, 0.85, 0.55], type: 'solid' });
+    },
+    (s, curX, armX, armZ, yLvl, dir, diff, spdScale, ampScale) => {
+      state.platforms.push({ x: curX + dir * 4.5, y: yLvl + 0.4, z: armZ, w: 4.6, h: 0.9, d: 5.2, col: [0.2, 0.85, 0.95], type: 'moveX', baseX: curX + dir * 4.5, amp: 2.0, spd: spdScale, phase: s });
+      state.platforms.push({ x: curX + dir * 11.2, y: yLvl + 0.85, z: armZ, w: 6.5, h: 0.9, d: 5.8, col: [0.95, 0.32, 0.55], type: 'solid' });
+      state.spinTraps.push({ x: curX + dir * 11.2, y: yLvl + 2.05, z: armZ, len: 6.8, spd: 2.0 + diff * 1.1, ang: 0.5 });
+      state.platforms.push({ x: curX + dir * 18.2, y: yLvl + 1.25, z: armZ, w: 4.6, h: 0.9, d: 5.2, col: [0.98, 0.78, 0.18], type: 'moveX', baseX: curX + dir * 18.2, amp: 2.2, spd: spdScale * 1.1, phase: s + 1.5 });
+      state.platforms.push({ x: curX + dir * 25.5, y: yLvl + 1.5, z: armZ, w: 6.2, h: 0.9, d: 5.8, col: [0.15, 0.82, 0.55], type: 'solid' });
+    },
+    (s, curX, armX, armZ, yLvl, dir, diff, spdScale, ampScale) => {
+      for (let st = 0; st < 12; st++) {
+        const topY = yLvl + 0.82 + st * 0.34;
+        const sh = topY - (yLvl - 0.5);
+        state.platforms.push({
+          x: curX + dir * (2.6 + st * 1.5),
+          y: (yLvl - 0.5) + sh / 2, z: armZ,
+          w: 1.85, h: sh, d: 5.4,
+          col: st % 2 === 0 ? [0.22, 0.68, 0.96] : [0.98, 0.82, 0.15], type: 'solid'
+        });
+      }
+      const peakTop = yLvl + 0.82 + 11 * 0.34;
+      state.platforms.push({ x: curX + dir * 22.8, y: peakTop - 0.45, z: armZ, w: 7.5, h: 0.9, d: 6.0, col: [0.85, 0.35, 0.92], type: 'solid' });
+      state.spinTraps.push({ x: curX + dir * 21.2, y: peakTop + 0.85, z: armZ, len: 6.2, spd: 2.0 + diff * 1.0, ang: 0.3 });
+      state.spinTraps.push({ x: curX + dir * 24.6, y: peakTop + 0.85, z: armZ, len: 6.2, spd: -(2.1 + diff * 1.0), ang: 1.4 });
+    },
+    (s, curX, armX, armZ, yLvl, dir, diff, spdScale, ampScale) => {
+      state.platforms.push({ x: curX + dir * 5.0, y: yLvl + 0.4, z: armZ, w: 7.5, h: 0.9, d: 5.8, col: [0.95, 0.52, 0.16], type: 'solid' });
+      state.barrels.push({ x: curX + dir * 4.5, y: yLvl + 1.55, z: armZ - 1.2, alive: true });
+      state.barrels.push({ x: curX + dir * 6.5, y: yLvl + 1.55, z: armZ + 1.2, alive: true });
+      state.platforms.push({ x: curX + dir * 13.5, y: yLvl + 0.75, z: armZ, w: 9.5, h: 0.8, d: 2.7, col: [0.16, 0.76, 0.96], type: 'solid' });
+      state.spinTraps.push({ x: curX + dir * 13.5, y: yLvl + 1.85, z: armZ, len: 5.6, spd: 1.9 + diff * 1.0, ang: 0.7 });
+      state.jumpPads.push({ x: curX + dir * 20.5, y: yLvl + 1.2, z: armZ, boost: 15.6 });
+      state.platforms.push({ x: curX + dir * 25.5, y: yLvl + 1.6, z: armZ, w: 6.5, h: 0.9, d: 5.8, col: [0.15, 0.82, 0.55], type: 'solid' });
+    },
+    (s, curX, armX, armZ, yLvl, dir, diff, spdScale, ampScale) => {
+      for (let i = 0; i < 7; i++) {
+        state.platforms.push({
+          x: curX + dir * (3.2 + i * 3.6),
+          y: yLvl + 0.5 + i * 0.32,
+          z: armZ + Math.sin(i * 1.1) * 2.3,
+          w: 3.4, h: 0.9, d: 3.4,
+          col: i % 2 === 0 ? [0.95, 0.26, 0.46] : [0.16, 0.72, 0.95], type: 'solid'
+        });
+      }
+      state.spinTraps.push({ x: curX + dir * 14.0, y: yLvl + 2.4, z: armZ, len: 6.6, spd: 2.1 + diff * 1.0, ang: 0.2 });
+      state.spinTraps.push({ x: curX + dir * 22.5, y: yLvl + 3.2, z: armZ, len: 6.6, spd: -(2.1 + diff * 1.0), ang: 1.2 });
+    },
+    (s, curX, armX, armZ, yLvl, dir, diff, spdScale, ampScale) => {
+      state.platforms.push({ x: curX + dir * 6.5, y: yLvl + 0.45, z: armZ, w: 11.0, h: 0.9, d: 4.6, col: [0.15, 0.80, 0.55], type: 'solid' });
+      state.jumpPads.push({ x: curX + dir * 8.5, y: yLvl + 1.05, z: armZ, boost: 15.2 });
+      state.platforms.push({ x: curX + dir * 16.0, y: yLvl + 1.35, z: armZ, w: 5.0, h: 0.9, d: 5.4, col: [0.98, 0.76, 0.16], type: 'moveX', baseX: curX + dir * 16.0, amp: 2.3, spd: spdScale * 1.05, phase: s });
+      state.platforms.push({ x: curX + dir * 24.5, y: yLvl + 1.55, z: armZ, w: 7.0, h: 0.9, d: 5.8, col: [0.65, 0.32, 0.92], type: 'solid' });
+      state.spinTraps.push({ x: curX + dir * 24.5, y: yLvl + 2.75, z: armZ, len: 6.5, spd: 2.2 + diff * 1.0, ang: 0.9 });
+    }
+  ];
+
+  let parkourIdx = 0;
+  for (let s = 1; s <= TOTAL_STAGES; s++) {
+    const isHorror = s >= HORROR_START_STAGE;
+    const yLvl = (s - 1) * 0.25;
+    const diff = Math.min(1, (s - 1) / 79);
+
+    const normalPal = [
+      [0.16, 0.72, 0.95], [0.95, 0.48, 0.15], [0.65, 0.32, 0.92],
+      [0.15, 0.80, 0.55], [0.95, 0.26, 0.46]
+    ];
+    const col = isHorror ? [0.16, 0.03, 0.05] : normalPal[(s - 1) % normalPal.length];
+
+    const dir = (s % 2 === 1) ? -1 : 1;
+    const isMathStage = !isHorror && mathRoomStages.has(s);
+    const armLen = isHorror ? 18 : (isMathStage ? 13 : 30);
+    const armX = curX + dir * armLen;
+    const armZ = curZ;
+
+    if (!isHorror) {
+      const spdScale = 1.4 + diff * 2.4;
+      const ampScale = 1.3 + diff * 1.3;
+
+      if (isMathStage) {
+        state.platforms.push({ x: curX + dir * 4.5, y: yLvl + 0.25, z: armZ, w: 5.5, h: 0.9, d: 5.5, col: [0.15, 0.72, 0.95], type: 'solid' });
+        state.platforms.push({ x: curX + dir * 10.0, y: yLvl + 0.45, z: armZ, w: 6.0, h: 0.9, d: 6.0, col: [0.58, 0.24, 0.95], type: 'solid' });
+        const roomIdx = state.mathRooms.length + 1;
+        state.mathRooms.push({
+          id: roomIdx,
+          stage: s,
+          x: curX + dir * 10.0,
+          y: yLvl + 1.15,
+          z: armZ,
+          solved: false
+        });
+      } else {
+        const fn = parkourPatterns[parkourIdx % parkourPatterns.length];
+        fn(s, curX, armX, armZ, yLvl, dir, diff, spdScale, ampScale);
+        parkourIdx++;
+      }
+    } else {
+      state.platforms.push({
+        x: (curX + armX) / 2, y: yLvl + 0.2, z: armZ,
+        w: 18.5, h: 1.0, d: 11.5, col: col,
+        type: 'solid'
+      });
+      state.platforms.push({
+        x: (curX + armX) / 2, y: yLvl + 1.4, z: armZ - 5.5,
+        w: 18.5, h: 1.5, d: 0.7, col: [0.28, 0.04, 0.07],
+        type: 'solid'
+      });
+      state.platforms.push({
+        x: (curX + armX) / 2, y: yLvl + 1.4, z: armZ + 5.5,
+        w: 18.5, h: 1.5, d: 0.7, col: [0.28, 0.04, 0.07],
+        type: 'solid'
+      });
+      state.platforms.push({
+        x: curX + dir * 5.5, y: yLvl + 1.8, z: armZ - 2.2,
+        w: 1.8, h: 2.4, d: 1.8, col: [0.36, 0.05, 0.09],
+        type: 'solid'
+      });
+      state.platforms.push({
+        x: curX + dir * 11.5, y: yLvl + 1.8, z: armZ + 2.2,
+        w: 1.8, h: 2.4, d: 1.8, col: [0.36, 0.05, 0.09],
+        type: 'solid'
+      });
+      state.wrongTiles.push({
+        x: curX + dir * 8.5, y: yLvl + 0.76, z: armZ + (s % 2 === 0 ? 1.8 : -1.8),
+        w: 2.8, d: 2.8, triggered: false
+      });
+      state.wrongTiles.push({
+        x: curX + dir * 14.0, y: yLvl + 0.76, z: armZ + (s % 2 === 0 ? -1.6 : 1.6),
+        w: 2.6, d: 2.6, triggered: false
+      });
+    }
+
+    const turnZ = armZ - 11;
+    state.platforms.push({
+      x: armX, y: yLvl + 0.45, z: (armZ + turnZ) / 2,
+      w: 10.5, h: 1.0, d: 14, col: isHorror ? [0.14, 0.04, 0.06] : [0.25, 0.29, 0.42], type: 'solid'
+    });
+    if (!isHorror && !isMathStage && (s % 4 === 1)) {
+      for (let st = 0; st < 7; st++) {
+        const topY = yLvl + 1.25 + st * 0.34;
+        const sh = topY - (yLvl - 0.5);
+        const sy = (yLvl - 0.5) + sh / 2;
+        state.platforms.push({
+          x: armX - dir * 2.6,
+          y: sy,
+          z: armZ - 1.6 - st * 1.35,
+          w: 3.6, h: sh, d: 1.65,
+          col: [0.98, 0.78, 0.18], type: 'solid'
+        });
+      }
+    }
+
+    if (isHorror) {
+      state.spinTraps.push({
+        x: armX, y: yLvl + 1.45, z: (armZ + turnZ) / 2,
+        len: 9.2, spd: (s % 2 === 0 ? 1 : -1) * (2.2 + (s - 85) * 0.12), ang: s * 0.7
+      });
+    } else if (s % 3 === 0) {
+      state.spinTraps.push({
+        x: armX, y: yLvl + 1.45, z: (armZ + turnZ) / 2,
+        len: 8.6, spd: (s % 6 === 0 ? 1 : -1) * (1.8 + diff * 1.1), ang: s * 0.7
+      });
+    } else if (s % 4 === 0) {
+      state.jumpPads.push({ x: armX, y: yLvl + 1.05, z: (armZ + turnZ) / 2, boost: 15.6 });
+    }
+
+    const isFinal = (s === TOTAL_STAGES);
+    state.platforms.push({
+      x: armX, y: yLvl + 0.65, z: turnZ - 4,
+      w: 11, h: 1.0, d: 8.5,
+      col: isFinal ? [0.95, 0.75, 0.12] : (isHorror ? [0.45, 0.08, 0.12] : [0.15, 0.72, 0.45]),
+      type: 'solid'
+    });
+
+    if (!isFinal) {
+      state.checkpoints.push({ x: armX, y: yLvl + 1.25, z: turnZ - 4, stage: s + 1, reached: false });
+      curX = armX;
+      curZ = turnZ - 9;
+    } else {
+      state.finishZ = turnZ - 5;
+      state.finishX = armX;
+      state.finishY = yLvl + 0.65;
+    }
+  }
+
+  state.lava.push({ x: 0, y: -7.5, z: -1300, w: 260, h: 1.0, d: 2800, col: [0.92, 0.16, 0.08] });
+  const horrorStartZ = -(HORROR_START_STAGE - 1) * 20;
+  state.spider = { x: 0, y: (HORROR_START_STAGE - 1) * 0.25 + 0.7, z: horrorStartZ + 6, anim: 0 };
+}
+build100Stages();
+
+function openGuide() { document.getElementById('guide-modal').style.display = 'flex'; }
+function closeGuide() { document.getElementById('guide-modal').style.display = 'none'; }
+
+function enterCharRoom() {
+  document.getElementById('start-menu').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('char-room-ui').style.display = 'block';
+  state.mode = 'char_room';
+  state.camYaw = Math.PI;
+  state.camPitch = 0.18;
+  buildRoomButtons();
+}
+
+function buildRoomButtons() {
+  const wrap = document.getElementById('room-picks');
+  wrap.innerHTML = '';
+  document.getElementById('room-char-title').textContent = CHARACTERS[state.charIdx].name;
+  CHARACTERS.forEach((c, i) => {
+    const btn = document.createElement('div');
+    btn.className = 'room-pick-btn' + (i === state.charIdx ? ' selected' : '');
+    btn.textContent = `${c.name} (${c.gender === 'girl' ? 'بنت' : 'ولد'})`;
+    btn.onclick = () => {
+      state.charIdx = i;
+      buildRoomButtons();
+      playSfx('cp');
+    };
+    wrap.appendChild(btn);
+  });
+}
+
+function exitCharRoomToMenu() {
+  document.getElementById('char-room-ui').style.display = 'none';
+  document.getElementById('start-menu').style.display = 'flex';
+  state.mode = 'start_menu';
+}
+
+function exitCharRoomAndPlay() {
+  document.getElementById('char-room-ui').style.display = 'none';
+  start100Stages();
+}
+
+function start100Stages() {
+  document.getElementById('start-menu').style.display = 'none';
+  document.getElementById('hud').style.display = 'block';
+  state.mode = 'playing';
+  playSfx('cp');
+  showBanner(`انطلق بـ ${CHARACTERS[state.charIdx].name} — 100 مرحلة (باركور + حساب + آخر 20 رعب)!`);
+  updateHud();
+}
+
+function restartAll() {
+  document.getElementById('victory-screen').style.display = 'none';
+  state.hp = 100; state.stage = 1; state.elapsed = 0; state.fallTimer = 0; state.scareTimer = 0;
+  state.checkpoint = { x: 0, y: 0, z: 0 };
+  state.player = { x: 0, y: 0, z: 0, vy: 0, ry: Math.PI, anim: 0 };
+  state.camYaw = Math.PI;
+  build100Stages();
+  start100Stages();
+}
+
+function respawnCheckpoint() {
+  state.hp = 100;
+  state.fallTimer = 0;
+  state.scareTimer = 0;
+  state.mode = 'playing';
+  state.player.x = state.checkpoint.x;
+  state.player.y = state.checkpoint.y + 0.5;
+  state.player.z = state.checkpoint.z;
+  state.player.vy = 0;
+  state.grounded = false;
+  if (state.stage >= HORROR_START_STAGE) {
+    state.spider.x = state.player.x;
+    state.spider.y = state.player.y;
+    state.spider.z = state.player.z + 9;
+  }
+  updateHud();
+}
+
+const keys = {};
+const joyVec = { x: 0, y: 0 };
+let joyTouchId = null;
+const joyZone = document.getElementById('joy-zone');
+const joyKnob = document.getElementById('joy-knob');
+const JOY_MAX = 44;
+
+function getXY(cx, cy) {
+  return isPortrait() ? { x: cy, y: window.innerWidth - cx } : { x: cx, y: cy };
+}
+
+function updateKnobFromPoint(cx, cy) {
+  const rect = joyZone.getBoundingClientRect();
+  const cRaw = getXY(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  const pRaw = getXY(cx, cy);
+  let dx = pRaw.x - cRaw.x;
+  let dy = pRaw.y - cRaw.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist > JOY_MAX) {
+    dx = (dx / dist) * JOY_MAX;
+    dy = (dy / dist) * JOY_MAX;
+  }
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  joyVec.x = dx / JOY_MAX;
+  joyVec.y = dy / JOY_MAX;
+}
+
+function resetJoystick() {
+  joyTouchId = null;
+  joyVec.x = 0;
+  joyVec.y = 0;
+  joyKnob.style.transform = 'translate(0px, 0px)';
+}
+
+joyZone.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  const t = e.changedTouches[0];
+  joyTouchId = t.identifier;
+  updateKnobFromPoint(t.clientX, t.clientY);
+}, { passive: false });
+
+document.addEventListener('touchmove', (e) => {
+  if (joyTouchId === null) return;
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    if (t.identifier === joyTouchId) {
+      e.preventDefault();
+      updateKnobFromPoint(t.clientX, t.clientY);
+      break;
+    }
+  }
+}, { passive: false });
+
+function endJoyTouch(e) {
+  if (joyTouchId === null) return;
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    if (e.changedTouches[i].identifier === joyTouchId) {
+      resetJoystick();
+      break;
+    }
+  }
+}
+document.addEventListener('touchend', endJoyTouch);
+document.addEventListener('touchcancel', endJoyTouch);
+
+let swipeTouchId = null, swipeLastX = 0, swipeLastY = 0;
+const gameStage = document.getElementById('game-stage');
+
+function syncActiveTouches(e) {
+  if (!e || !e.touches) return;
+  const activeIds = new Set();
+  for (let i = 0; i < e.touches.length; i++) activeIds.add(e.touches[i].identifier);
+  if (joyTouchId !== null && !activeIds.has(joyTouchId)) resetJoystick();
+  if (swipeTouchId !== null && !activeIds.has(swipeTouchId)) swipeTouchId = null;
+}
+
+gameStage.addEventListener('touchstart', (e) => {
+  syncActiveTouches(e);
+  if (state.mode !== 'playing' && state.mode !== 'char_room') return;
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    if (t.identifier === joyTouchId) continue;
+    if (t.target && (t.target.closest('#joy-zone') || t.target.closest('#jump-btn') || t.target.closest('.mini-btn'))) continue;
+    if (swipeTouchId === null) {
+      swipeTouchId = t.identifier;
+      const p = getXY(t.clientX, t.clientY);
+      swipeLastX = p.x;
+      swipeLastY = p.y;
+      break;
+    }
+  }
+}, { passive: true });
+
+document.addEventListener('touchmove', (e) => {
+  syncActiveTouches(e);
+  if (swipeTouchId === null) return;
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    if (t.identifier === swipeTouchId) {
+      const p = getXY(t.clientX, t.clientY);
+      const dx = p.x - swipeLastX;
+      const dy = p.y - swipeLastY;
+      state.camYaw -= dx * 0.0125;
+      state.camPitch = Math.max(0.08, Math.min(0.85, state.camPitch + dy * 0.0065));
+      swipeLastX = p.x;
+      swipeLastY = p.y;
+      break;
+    }
+  }
+}, { passive: true });
+
+function endSwipeTouch(e) {
+  if (swipeTouchId !== null) {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === swipeTouchId) {
+        swipeTouchId = null;
+        break;
+      }
+    }
+  }
+  syncActiveTouches(e);
+}
+document.addEventListener('touchend', endSwipeTouch);
+document.addEventListener('touchcancel', endSwipeTouch);
+
+document.getElementById('jump-btn').addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); syncActiveTouches(e); triggerHop(); }, { passive: false });
+document.getElementById('jump-btn').addEventListener('mousedown', (e) => { e.preventDefault(); triggerHop(); });
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Space') triggerHop();
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+let dragCam = false, lx = 0, ly = 0;
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 0 && (state.mode === 'playing' || state.mode === 'char_room')) {
+    dragCam = true; const p = getXY(e.clientX, e.clientY); lx = p.x; ly = p.y;
+  }
+});
+window.addEventListener('mousemove', e => {
+  if (!dragCam) return;
+  const p = getXY(e.clientX, e.clientY);
+  state.camYaw -= (p.x - lx) * 0.0085;
+  state.camPitch = Math.max(0.08, Math.min(0.85, state.camPitch + (p.y - ly) * 0.005));
+  lx = p.x; ly = p.y;
+});
+window.addEventListener('mouseup', () => dragCam = false);
+
+function triggerHop() {
+  if (state.mode !== 'playing') return;
+  if (state.grounded) {
+    state.player.vy = 10.2;
+    state.grounded = false;
+    playSfx('hop');
+  }
+}
+
+function triggerJumpscare(reasonMsg) {
+  if (state.mode === 'jumpscare') return;
+  state.mode = 'jumpscare';
+  state.scareTimer = 0;
+  document.getElementById('jumpscare-screen').style.display = 'flex';
+  playSfx('scare');
+  showBanner(reasonMsg || '😱 غلطة مرعبة!');
+}
+
+function triggerFallAnim(msg) {
+  if (state.mode === 'falling' || state.mode === 'jumpscare') return;
+  state.mode = 'falling';
+  state.fallTimer = 0;
+  playSfx('boom');
+  showBanner(msg);
+}
+
+let bannerTimeout = null;
+function showBanner(msg, isHorror=false, durationMs=2200) {
+  const b = document.getElementById('banner');
+  b.textContent = msg;
+  b.className = isHorror ? 'horror' : '';
+  b.style.opacity = '1';
+  if (bannerTimeout) clearTimeout(bannerTimeout);
+  bannerTimeout = setTimeout(() => { b.style.opacity = '0'; }, durationMs);
+}
+
+function updateHud() {
+  const isHorror = state.stage >= HORROR_START_STAGE;
+  document.getElementById('stage-txt').textContent = `مرحلة ${state.stage} / ${TOTAL_STAGES}` + (isHorror ? ' 🕷️ رعب' : '');
+  const m = String(Math.floor(state.elapsed / 60)).padStart(2, '0');
+  const s = String(Math.floor(state.elapsed % 60)).padStart(2, '0');
+  document.getElementById('timer-txt').textContent = `${m}:${s}`;
+  document.getElementById('hp-fill').style.width = Math.max(0, state.hp) + '%';
+  document.getElementById('stage-pill').className = 'hud-pill' + (isHorror ? ' horror-mode' : '');
+}
+
+function generateMathQuestion(stageNum) {
+  const scale = Math.min(45, 8 + stageNum);
+  const ops = ['+', '-', '*'];
+  const op = ops[stageNum % 3];
+  let a, b, ans;
+  if (op === '+') {
+    a = Math.floor(Math.random() * scale) + 5;
+    b = Math.floor(Math.random() * scale) + 4;
+    ans = a + b;
+  } else if (op === '-') {
+    a = Math.floor(Math.random() * scale) + 15;
+    b = Math.floor(Math.random() * Math.min(a - 1, scale)) + 1;
+    ans = a - b;
+  } else {
+    a = Math.floor(Math.random() * 9) + 2;
+    b = Math.floor(Math.random() * 9) + 2;
+    ans = a * b;
+  }
+  const wrongSet = new Set([ans]);
+  while (wrongSet.size < 3) {
+    const delta = (Math.floor(Math.random() * 7) + 1) * (Math.random() < 0.5 ? -1 : 1);
+    const cand = Math.max(0, ans + delta);
+    if (cand !== ans) wrongSet.add(cand);
+  }
+  const choices = Array.from(wrongSet).sort(() => Math.random() - 0.5);
+  return { text: `${a} ${op} ${b} = ?`, ans, choices };
+}
+
+function openMathRoom(mr) {
+  state.mode = 'math_room';
+  state.activeMathRoom = mr;
+  state.mathTimer = 10.0;
+  resetJoystick();
+  const q = generateMathQuestion(mr.stage);
+  state.activeMathRoom.ans = q.ans;
+  document.getElementById('math-room-badge').textContent = `🚪 نقل للأوضة الحسابية #${mr.id} (مرحلة ${mr.stage})`;
+  document.getElementById('math-sec').textContent = '10';
+  document.getElementById('math-question').textContent = q.text;
+  const box = document.getElementById('math-choices');
+  box.innerHTML = '';
+  q.choices.forEach(val => {
+    const btn = document.createElement('button');
+    btn.className = 'math-btn';
+    btn.textContent = val;
+    btn.onclick = () => submitMathChoice(val);
+    box.appendChild(btn);
+  });
+  document.getElementById('math-room-modal').style.display = 'flex';
+  playSfx('cp');
+}
+
+function stepMathRoom(dt) {
+  state.mathTimer -= dt;
+  const rem = Math.max(0, Math.ceil(state.mathTimer));
+  document.getElementById('math-sec').textContent = String(rem);
+  if (state.mathTimer <= 0) {
+    failMathRoom('⏰ خلصت الـ 10 ثواني! رجعناك لآخر Checkpoint!');
+  }
+}
+
+function submitMathChoice(val) {
+  if (state.mode !== 'math_room' || !state.activeMathRoom) return;
+  if (val === state.activeMathRoom.ans) {
+    state.activeMathRoom.solved = true;
+    state.activeMathRoom = null;
+    document.getElementById('math-room-modal').style.display = 'none';
+    state.mode = 'playing';
+    playSfx('cp');
+    showBanner('✅ إجابة صحيحة! كمل الباركور!');
+  } else {
+    failMathRoom('❌ إجابة غلط! رجعناك لآخر Checkpoint!');
+  }
+}
+
+function failMathRoom(msg) {
+  state.activeMathRoom = null;
+  document.getElementById('math-room-modal').style.display = 'none';
+  playSfx('boom');
+  showBanner(msg);
+  respawnCheckpoint();
+}
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - lastT) / 1000);
+  lastT = now;
+
+  if (state.mode === 'playing') stepPlaying(dt);
+  else if (state.mode === 'math_room') stepMathRoom(dt);
+  else if (state.mode === 'falling') {
+    state.fallTimer += dt;
+    state.player.vy -= 30 * dt;
+    state.player.y += state.player.vy * dt;
+    if (state.fallTimer >= 1.1) respawnCheckpoint();
+  } else if (state.mode === 'jumpscare') {
+    state.scareTimer += dt;
+    if (state.scareTimer >= 1.65) {
+      document.getElementById('jumpscare-screen').style.display = 'none';
+      respawnCheckpoint();
+    }
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+
+let hudAccum = 0;
+function stepPlaying(dt) {
+  state.elapsed += dt;
+  hudAccum += dt;
+  if (hudAccum >= 0.1) { hudAccum = 0; updateHud(); }
+
+  const turnSpd = 2.6;
+  if (keys['KeyE']) state.camYaw -= turnSpd * dt;
+  if (keys['KeyQ']) state.camYaw += turnSpd * dt;
+
+  state.platforms.forEach(p => {
+    if (p.type === 'moveX') {
+      p.x = p.baseX + Math.sin(state.elapsed * p.spd + p.phase) * p.amp;
+    }
+  });
+
+  state.spinTraps.forEach(tr => { tr.ang += tr.spd * dt; });
+
+  let mx = joyVec.x;
+  let mz = joyVec.y;
+  if (keys['KeyA'] || keys['ArrowLeft'])  mx -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+  if (keys['KeyW'] || keys['ArrowUp'])    mz -= 1;
+  if (keys['KeyS'] || keys['ArrowDown'])  mz += 1;
+
+  const mag = Math.hypot(mx, mz);
+  if (mag > 0.12) {
+    const strength = Math.min(1, mag);
+    mx /= mag; mz /= mag;
+    const spd = 9.0 * strength;
+    const fwdX = -Math.sin(state.camYaw), fwdZ = -Math.cos(state.camYaw);
+    const rightX = Math.cos(state.camYaw), rightZ = -Math.sin(state.camYaw);
+    const moveDirX = rightX * mx - fwdX * mz;
+    const moveDirZ = rightZ * mx - fwdZ * mz;
+    state.player.x += moveDirX * spd * dt;
+    state.player.z += moveDirZ * spd * dt;
+    state.player.ry = Math.atan2(moveDirX, moveDirZ);
+    state.player.anim += dt * (0.65 + 0.7 * strength);
+  }
+
+  const prevY = state.player.y;
+  state.player.vy -= 30 * dt;
+  state.player.y += state.player.vy * dt;
+  state.grounded = false;
+
+  for (let p of state.platforms) {
+    const topY = p.y + p.h / 2;
+    if (Math.abs(state.player.x - p.x) < p.w / 2 + 0.45 && Math.abs(state.player.z - p.z) < p.d / 2 + 0.45) {
+      const canStepOrLand = (state.player.vy <= 0 && prevY >= topY - 0.65 && state.player.y <= topY + 0.08) ||
+                            (state.player.y < topY && topY - state.player.y <= 0.62 && state.player.vy <= 2.5);
+      if (canStepOrLand) {
+        state.player.y = topY;
+        state.player.vy = 0;
+        state.grounded = true;
+        if (p.type === 'moveX') {
+          state.player.x += Math.cos(state.elapsed * p.spd + p.phase) * p.amp * p.spd * dt;
+        }
+      }
+    }
+  }
+
+  for (let wt of state.wrongTiles) {
+    if (!wt.triggered && Math.abs(state.player.x - wt.x) < wt.w/2 + 0.3 && Math.abs(state.player.z - wt.z) < wt.d/2 + 0.3 && Math.abs(state.player.y - wt.y) < 0.8) {
+      wt.triggered = true;
+      triggerJumpscare('👻 دوست على فخ غلط! طلعلك كابوس!');
+      return;
+    }
+  }
+
+  for (let br of state.barrels) {
+    if (!br.alive) continue;
+    if (Math.hypot(state.player.x - br.x, state.player.z - br.z) < 2.0 && Math.abs(state.player.y - br.y) < 2.0) {
+      br.alive = false;
+      playSfx('boom');
+      state.explosions.push({ x: br.x, y: br.y + 0.5, z: br.z, r: 1.2, maxR: 8.5, life: 0.4 });
+      state.hp -= 35;
+      if (state.hp <= 0) {
+        if (state.stage >= HORROR_START_STAGE) triggerJumpscare('💥 انفجار في منطقة الرعب!');
+        else triggerFallAnim('💥 انفجار قوي! أنيميشن وقوع...');
+        return;
+      }
+      updateHud();
+    }
+  }
+
+  for (let tr of state.spinTraps) {
+    const dx = Math.cos(tr.ang) * (tr.len / 2);
+    const dz = Math.sin(tr.ang) * (tr.len / 2);
+    const ax = tr.x - dx, az = tr.z - dz, bx = tr.x + dx, bz = tr.z + dz;
+    const abx = bx - ax, abz = bz - az;
+    const t = Math.max(0, Math.min(1, ((state.player.x - ax)*abx + (state.player.z - az)*abz) / (abx*abx + abz*abz)));
+    const cx = ax + t*abx, cz = az + t*abz;
+    const horizDist = Math.hypot(state.player.x - cx, state.player.z - cz);
+    const playerBottom = state.player.y;
+    const playerTop = state.player.y + 2.15;
+    const barBottom = tr.y - 0.35;
+    const barTop = tr.y + 0.35;
+    if (horizDist < 0.92 && playerTop >= barBottom && playerBottom <= barTop) {
+      state.hp = 0;
+      if (state.stage >= HORROR_START_STAGE) triggerJumpscare('🩸 لمست ليزر الرعب! فخ مرعب مسكك!');
+      else triggerFallAnim('⚡ لمست الليزر! خسرت المرحلة...');
+      updateHud();
+      return;
+    }
+  }
+
+  if (state.stage >= HORROR_START_STAGE) {
+    const sp = state.spider;
+    const sdx = state.player.x - sp.x;
+    const sdz = state.player.z - sp.z;
+    const sdist = Math.hypot(sdx, sdz);
+    sp.anim += dt * 1.4;
+    if (sdist > 0.3) {
+      const spSpeed = 7.9 + Math.max(0, state.stage - 81) * 0.08;
+      sp.x += (sdx / sdist) * spSpeed * dt;
+      sp.z += (sdz / sdist) * spSpeed * dt;
+      sp.y += (state.player.y - sp.y) * 5 * dt;
+    }
+    if (sdist < 1.55 && Math.abs(state.player.y - sp.y) < 1.8) {
+      triggerJumpscare('🕷️ العنكبوت المرعب أكلك! حاول تهرب أسرع!');
+      return;
+    }
+  }
+
+  for (let kb of state.killBricks) {
+    if (
+      Math.abs(state.player.x - kb.x) < kb.w / 2 + 0.4 &&
+      Math.abs(state.player.z - kb.z) < kb.d / 2 + 0.4 &&
+      (state.player.y + 2.0) >= (kb.y - kb.h / 2) &&
+      state.player.y <= (kb.y + kb.h / 2 + 0.25)
+    ) {
+      state.hp = 0;
+      triggerFallAnim('🟥 لمست مكعب الموت! خسرت المرحلة...');
+      updateHud();
+      return;
+    }
+  }
+
+  if (!state.horrorWarned && state.stage === 80 && state.player.z < (state.checkpoint.z - 5)) {
+    state.horrorWarned = true;
+    playSfx('scare');
+    showBanner('🚨 تحذير خطير جداً: المراحل الـ 20 الأخيرة (81–100) غرف رعب وهروب من العنكبوت — مش باركور!', true, 5500);
+  }
+
+  for (let mr of state.mathRooms) {
+    if (!mr.solved && !state.activeMathRoom && Math.abs(state.player.x - mr.x) < 2.3 && Math.abs(state.player.z - mr.z) < 2.6 && Math.abs(state.player.y - mr.y) < 2.0) {
+      openMathRoom(mr);
+      return;
+    }
+  }
+
+  for (let jp of state.jumpPads) {
+    if (Math.hypot(state.player.x - jp.x, state.player.z - jp.z) < 1.35 && Math.abs(state.player.y - jp.y) < 1.1) {
+      state.player.vy = jp.boost;
+      state.grounded = false;
+      playSfx('hop');
+    }
+  }
+
+  state.checkpoints.forEach(cp => {
+    if (!cp.reached && Math.hypot(state.player.x - cp.x, state.player.z - cp.z) < 3.4) {
+      cp.reached = true;
+      state.stage = cp.stage;
+      state.checkpoint = { x: cp.x, y: cp.y, z: cp.z };
+      playSfx('cp');
+      const isNowHorror = cp.stage === HORROR_START_STAGE;
+      showBanner(isNowHorror ? '⚠️ تحذير: دخلت آخر 20 مرحلة رعب (81–100)! اهرب من العنكبوت داخل الغرف المظلمة!' : `✅ حفظ! مرحلة ${cp.stage} / ${TOTAL_STAGES}`, isNowHorror, isNowHorror ? 5200 : 2200);
+      if (isNowHorror) {
+        state.spider.x = cp.x;
+        state.spider.y = cp.y;
+        state.spider.z = cp.z + 11;
+      }
+      updateHud();
+    }
+  });
+
+  if (state.player.y < state.checkpoint.y - 5.5 || state.player.y < -5.5) {
+    if (state.stage >= HORROR_START_STAGE) triggerJumpscare('🕳️ وقعت في هاوية الرعب!');
+    else triggerFallAnim('😱 وقعت! أنيميشن وقوع...');
+    return;
+  }
+
+  if (state.player.z <= state.finishZ) {
+    state.mode = 'victory';
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('victory-screen').style.display = 'flex';
+    const m = String(Math.floor(state.elapsed / 60)).padStart(2, '0');
+    const s = String(Math.floor(state.elapsed % 60)).padStart(2, '0');
+    document.getElementById('victory-info').textContent = `البطل: ${CHARACTERS[state.charIdx].name} • نجوت من الـ 100 مرحلة في ${m}:${s}`;
+    playSfx('win');
+  }
+
+  for (let i = state.explosions.length - 1; i >= 0; i--) {
+    const ex = state.explosions[i];
+    ex.life -= dt;
+    ex.r += (ex.maxR - ex.r) * 14 * dt;
+    if (ex.life <= 0) state.explosions.splice(i, 1);
+  }
+}
+
+function render() {
+  const isHorror = (state.mode !== 'char_room' && state.stage >= HORROR_START_STAGE);
+  gl.uniform1f(uHorror, isHorror ? 1.0 : 0.0);
+  if (isHorror) gl.clearColor(0.14, 0.02, 0.04, 1.0);
+  else gl.clearColor(0.05, 0.09, 0.2, 1.0);
+
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const proj = Mat4.persp(Math.PI / 3.0, canvas.width / canvas.height, 0.5, 360);
+
+  if (state.mode === 'char_room') {
+    const rx = Math.sin(state.camYaw) * 6.5;
+    const ry = 2.4 + state.camPitch * 2.5;
+    const rz = Math.cos(state.camYaw) * 6.5;
+    const view = Mat4.lookAt([rx, ry, rz], [0, 1.35, 0], [0, 1, 0]);
+    gl.uniformMatrix4fv(uProj, false, proj);
+    gl.uniformMatrix4fv(uView, false, view);
+    gl.uniform3f(uCam, rx, ry, rz);
+
+    drawBox(0, -0.25, 0, 14, 0.5, 14, [0.16, 0.22, 0.36]);
+    drawBox(0, 0.25, 0, 3.2, 0.4, 3.2, [0.95, 0.78, 0.16]);
+    drawBox(0, 3.5, -7, 14, 7, 0.6, [0.12, 0.17, 0.3]);
+    drawBox(-7, 3.5, 0, 0.6, 7, 14, [0.12, 0.17, 0.3]);
+    drawBox( 7, 3.5, 0, 0.6, 7, 14, [0.12, 0.17, 0.3]);
+
+    drawDetailedChar(0, 0.45, 0, Math.PI, performance.now() * 0.004, CHARACTERS[state.charIdx], false, 0);
+    return;
+  }
+
+  const dist = 8.5;
+  const ex = state.player.x + Math.sin(state.camYaw)*dist*Math.cos(state.camPitch);
+  const ey = state.player.y + 2.5 + Math.sin(state.camPitch)*dist;
+  const ez = state.player.z + Math.cos(state.camYaw)*dist*Math.cos(state.camPitch);
+  const view = Mat4.lookAt([ex, ey, ez], [state.player.x, state.player.y + 1.5, state.player.z], [0, 1, 0]);
+
+  gl.uniformMatrix4fv(uProj, false, proj);
+  gl.uniformMatrix4fv(uView, false, view);
+  gl.uniform3f(uCam, ex, ey, ez);
+
+  const px = state.player.x, pz = state.player.z;
+  const near = (x, z, r=90) => Math.abs(x - px) < r && Math.abs(z - pz) < r;
+
+  for (let i = 0; i < state.platforms.length; i++) {
+    const p = state.platforms[i];
+    if (near(p.x, p.z, 95)) drawBox(p.x, p.y, p.z, p.w, p.h, p.d, p.col);
+  }
+  for (let i = 0; i < state.wrongTiles.length; i++) {
+    const wt = state.wrongTiles[i];
+    if (!wt.triggered && near(wt.x, wt.z, 80)) drawBox(wt.x, wt.y, wt.z, wt.w, 0.2, wt.d, [0.55, 0.08, 0.12]);
+  }
+  drawBox(px, -7.5, pz - 20, 120, 1.0, 140, [0.92, 0.16, 0.08]);
+  for (let i = 0; i < state.killBricks.length; i++) {
+    const kb = state.killBricks[i];
+    if (near(kb.x, kb.z, 80)) drawBox(kb.x, kb.y, kb.z, kb.w, kb.h, kb.d, [0.98, 0.12, 0.22]);
+  }
+  for (let i = 0; i < state.jumpPads.length; i++) {
+    const jp = state.jumpPads[i];
+    if (near(jp.x, jp.z, 80)) {
+      drawBox(jp.x, jp.y - 0.1, jp.z, 1.8, 0.25, 1.8, [0.15, 0.95, 0.85]);
+      drawBox(jp.x, jp.y + 0.08, jp.z, 1.1, 0.14, 1.1, [0.98, 0.92, 0.25]);
+    }
+  }
+  for (let i = 0; i < state.mathRooms.length; i++) {
+    const mr = state.mathRooms[i];
+    if (!mr.solved && near(mr.x, mr.z, 85)) {
+      drawBox(mr.x, mr.y - 0.15, mr.z, 4.6, 0.3, 4.6, [0.45, 0.15, 0.95]);
+      drawBox(mr.x, mr.y + 1.5, mr.z - 2.1, 0.55, 3.2, 0.55, [0.22, 0.88, 1.0]);
+      drawBox(mr.x, mr.y + 1.5, mr.z + 2.1, 0.55, 3.2, 0.55, [0.22, 0.88, 1.0]);
+      drawBox(mr.x, mr.y + 3.1, mr.z, 0.65, 0.55, 4.8, [0.98, 0.85, 0.15]);
+      drawBox(mr.x, mr.y + 1.5, mr.z, 0.18, 2.8, 3.6, [0.55, 0.25, 0.98]);
+    }
+  }
+  for (let i = 0; i < state.checkpoints.length; i++) {
+    const cp = state.checkpoints[i];
+    if (near(cp.x, cp.z, 85)) drawBox(cp.x, cp.y, cp.z, 2.2, 0.25, 2.2, cp.reached ? [0.2, 0.92, 0.45] : [0.98, 0.8, 0.1]);
+  }
+
+  const finY = state.finishY + 0.5;
+  const fx = state.finishX;
+  drawBox(fx, finY + 3.2, state.finishZ, 11, 0.8, 1.2, [0.98, 0.8, 0.1]);
+  drawBox(fx - 5, finY, state.finishZ, 0.8, 6.5, 1.0, [0.2, 0.88, 0.48]);
+  drawBox(fx + 5, finY, state.finishZ, 0.8, 6.5, 1.0, [0.2, 0.88, 0.48]);
+
+  state.spinTraps.forEach(tr => {
+    drawBox(tr.x, tr.y, tr.z, tr.len, 0.35, 0.35, [0.98, 0.18, 0.35], -tr.ang);
+    drawBox(tr.x, tr.y - 0.5, tr.z, 0.8, 1.0, 0.8, [0.25, 0.28, 0.38]);
+  });
+
+  const pulse = 1 + Math.sin(performance.now() * 0.01) * 0.06;
+  state.barrels.forEach(br => {
+    if (!br.alive) return;
+    drawBox(br.x, br.y, br.z, 1.25*pulse, 1.5*pulse, 1.25*pulse, [0.92, 0.16, 0.2]);
+    drawBox(br.x, br.y + 0.1, br.z, 1.32, 0.26, 1.32, [0.98, 0.85, 0.15]);
+  });
+
+  state.explosions.forEach(ex => {
+    drawBox(ex.x, ex.y, ex.z, ex.r, ex.r, ex.r, [1.0, 0.52, 0.1], ex.r);
+  });
+
+  if (state.stage >= HORROR_START_STAGE) {
+    const sp = state.spider;
+    drawSpider(sp.x, sp.y, sp.z, Math.atan2(state.player.x - sp.x, state.player.z - sp.z), sp.anim);
+  }
+
+  drawDetailedChar(
+    state.player.x, state.player.y, state.player.z,
+    state.player.ry, state.player.anim, CHARACTERS[state.charIdx],
+    state.mode === 'falling', state.fallTimer
+  );
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
